@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func check(e error, failmsg string) {
@@ -20,16 +21,14 @@ func getInput() []string {
 		log.Fatal("USAGE: tag_renamer DIRECTORY1 ...")
 	}
 
-	// fmt.Printf("You provided %d arguments\n", len(allArgs))
-	// fmt.Println("They are:")
-	// for _, arg := range allArgs {
-	// 	fmt.Println(arg)
-	// }
-
 	current_path, err := os.Getwd()
 	check(err, "Could not get working directory. How did you manage to mess up that badly")
 	paths := make([]string, len(allArgs))
 	for i, arg := range allArgs {
+		if strings.HasPrefix(arg, "/") {
+			paths[i] = arg
+			continue
+		}
 		paths[i] = filepath.Join(current_path, arg)
 	}
 
