@@ -10,6 +10,10 @@ import (
 	"strings"
 )
 
+var (
+	helpArgs = []string{"-h", "--help"}
+)
+
 func check(e error, failmsg string) {
 	if e != nil {
 		fmt.Println(failmsg)
@@ -18,7 +22,6 @@ func check(e error, failmsg string) {
 }
 
 func printHelp(arg string) {
-	helpArgs := []string{"-h", "--help"}
 	if slices.Contains(helpArgs, arg) {
 		fmt.Println("Usage: tagrenamer_go FILE1/DIRECTORY1 ...")
 		fmt.Println("Renames files in the given directories according to their metadata.")
@@ -31,7 +34,6 @@ func printHelp(arg string) {
 func getInput() []string {
 	allArgs := os.Args[1:]
 	if len(allArgs) == 0 {
-		// log.Fatal("USAGE: tag_renamer DIRECTORY1 ...")
 		printHelp("-h")
 	}
 
@@ -63,26 +65,25 @@ func openInitialDirectory(path string) {
 		renameFile(dir, path)
 	case mode.IsDir():
 		traverseDirectory(dir)
-
 	}
-
 }
 
 func traverseDirectory(dir *os.File) {
 	dirEntries, err := dir.ReadDir(0)
 	check(err, fmt.Sprintf("Could not get direntries for directory %s\n", dir.Name()))
+
 	for _, entry := range dirEntries {
 		file, err := os.Open(filepath.Join(dir.Name(), entry.Name()))
 		check(err, fmt.Sprintf("Could not open file/directory in traverseDirectory:\n %s\n", filepath.Join(dir.Name(), entry.Name())))
+
 		switch entryType := entry.Type(); {
 		case entryType.IsRegular():
-			renameFile(file, dir.Name())
+			go renameFile(file, dir.Name())
 		case entryType.IsDir():
-			traverseDirectory(file)
+			go traverseDirectory(file)
 		}
 	}
 	defer dir.Close()
-
 }
 
 func renameFile(file *os.File, fullpath string) {
@@ -105,11 +106,13 @@ func getNewFilename(file *os.File) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	disc, totalDiscs := tags.Disc()
 	track, _ := tags.Track()
 	title := tags.Title()
 	filetype := tags.FileType()
 	newfiletype := strings.ToLower(string(filetype))
+
 	var newname string
 	if totalDiscs == 0 || totalDiscs == 1 {
 		newname = fmt.Sprintf("%02d - %s.%s", track, title, newfiletype)
