@@ -145,6 +145,8 @@ func getNewFilename(file *os.File) (string, error) {
 func main() {
 	paths := getInput()
 	for _, p := range paths {
+		fmt.Printf("The directory you passed in is %s\n", p)
 		openInitialDirectory(p)
 	}
+	fmt.Println("All finished!")
 }
