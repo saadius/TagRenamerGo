@@ -110,6 +110,7 @@ func getNewFilename(file *os.File) (string, error) {
 	disc, totalDiscs := tags.Disc()
 	track, _ := tags.Track()
 	title := tags.Title()
+	title = strings.ReplaceAll(title, "/", "-")
 	filetype := tags.FileType()
 	newfiletype := strings.ToLower(string(filetype))
 
