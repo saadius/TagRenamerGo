@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -16,16 +17,29 @@ func check(e error, failmsg string) {
 	}
 }
 
+func printHelp(arg string) {
+	helpArgs := []string{"-h", "--help"}
+	if slices.Contains(helpArgs, arg) {
+		fmt.Println("Usage: tagrenamer_go FILE1/DIRECTORY1 ...")
+		fmt.Println("Renames files in the given directories according to their metadata.")
+		fmt.Println("tagrenamer_go will also travel recursively through all given subdirectories of given directory.")
+		fmt.Println("Renaming follows the structure: DISC-TRACK - TITLE.FILETYPE.")
+		os.Exit(2)
+	}
+}
+
 func getInput() []string {
 	allArgs := os.Args[1:]
 	if len(allArgs) == 0 {
-		log.Fatal("USAGE: tag_renamer DIRECTORY1 ...")
+		// log.Fatal("USAGE: tag_renamer DIRECTORY1 ...")
+		printHelp("-h")
 	}
 
 	current_path, err := os.Getwd()
 	check(err, "Could not get working directory. How did you manage to mess up that badly")
 	paths := make([]string, len(allArgs))
 	for i, arg := range allArgs {
+		printHelp(arg)
 		if strings.HasPrefix(arg, "/") {
 			paths[i] = arg
 			continue
