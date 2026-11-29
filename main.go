@@ -1,13 +1,11 @@
 package main
 
 import (
-	// "errors"
 	"fmt"
 	"github.com/dhowden/tag"
 	"log"
 	"os"
 	"path/filepath"
-	// "slices"
 	"strings"
 )
 
@@ -50,17 +48,15 @@ func openInitialDirectory(path string) {
 		fmt.Printf("later\n")
 		renameFile(dir, path)
 	case mode.IsDir():
-		traverseDirectory(dir, path)
+		traverseDirectory(dir)
 
 	}
 
 }
 
-func traverseDirectory(dir *os.File, fullpath string) {
-	// fmt.Printf("Directory: %s\n", dir.Name())
+func traverseDirectory(dir *os.File) {
 	dirEntries, err := dir.ReadDir(0)
-	// check(err, fmt.Sprintf("Could not get direntries for directory %s\n", filepath.Join(fullpath, dir.Name())))
-	check(err, fmt.Sprintf("Could not get direntries for directory %s\n", filepath.Join(fullpath, dir.Name())))
+	check(err, fmt.Sprintf("Could not get direntries for directory %s\n", dir.Name()))
 	for _, entry := range dirEntries {
 		file, err := os.Open(filepath.Join(dir.Name(), entry.Name()))
 		check(err, fmt.Sprintf("Could not open file/directory in traverseDirectory:\n %s\n", filepath.Join(dir.Name(), entry.Name())))
@@ -68,7 +64,7 @@ func traverseDirectory(dir *os.File, fullpath string) {
 		case entryType.IsRegular():
 			renameFile(file, dir.Name())
 		case entryType.IsDir():
-			traverseDirectory(file, dir.Name())
+			traverseDirectory(file)
 		}
 	}
 	defer dir.Close()
@@ -82,8 +78,6 @@ func renameFile(file *os.File, fullpath string) {
 		// fmt.Println("Taglib could not open file")
 		return
 	}
-	// fmt.Printf("New filename would be %s\n", newName)
-	// err = os.Rename(file.Name(), newName)
 	err = os.Rename(file.Name(), filepath.Join(fullpath, newName))
 	if err != nil {
 		// fmt.Printf("Could not rename file %s\n", newName)
