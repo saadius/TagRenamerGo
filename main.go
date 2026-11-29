@@ -127,23 +127,16 @@ func getNewFilename(file *os.File) (string, error) {
 	track, _ := tags.Track()
 	title := tags.Title()
 	title = strings.ReplaceAll(title, "/", "-")
-	filetype := tags.FileType()
-	var newfiletype string
-	if filetype == "" {
-		newfiletype, err = getFileExtension(file)
-		if err != nil {
-			return "", err
-		}
-	} else {
-		newfiletype = strings.ToLower(string(filetype))
-
+	filetype, err := getFileExtension(file)
+	if err != nil {
+		return "", err
 	}
 
 	var newname string
 	if totalDiscs == 0 || totalDiscs == 1 {
-		newname = fmt.Sprintf("%02d - %s.%s", track, title, newfiletype)
+		newname = fmt.Sprintf("%02d - %s.%s", track, title, filetype)
 	} else {
-		newname = fmt.Sprintf("%02d-%02d - %s.%s", disc, track, title, newfiletype)
+		newname = fmt.Sprintf("%02d-%02d - %s.%s", disc, track, title, filetype)
 	}
 
 	return newname, nil
