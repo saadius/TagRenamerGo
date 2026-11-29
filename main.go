@@ -1,13 +1,13 @@
 package main
 
 import (
-	"errors"
+	// "errors"
 	"fmt"
-	"github.com/wtolson/go-taglib"
+	"github.com/dhowden/tag"
 	"log"
 	"os"
 	"path/filepath"
-	"slices"
+	// "slices"
 	"strings"
 )
 
@@ -48,7 +48,7 @@ func openInitialDirectory(path string) {
 	switch mode := dirstat.Mode(); {
 	case mode.IsRegular():
 		fmt.Printf("later\n")
-		renameFile(dir)
+		renameFile(dir, path)
 	case mode.IsDir():
 		traverseDirectory(dir, path)
 
@@ -57,90 +57,64 @@ func openInitialDirectory(path string) {
 }
 
 func traverseDirectory(dir *os.File, fullpath string) {
+	// fmt.Printf("Directory: %s\n", dir.Name())
 	dirEntries, err := dir.ReadDir(0)
+	// check(err, fmt.Sprintf("Could not get direntries for directory %s\n", filepath.Join(fullpath, dir.Name())))
 	check(err, fmt.Sprintf("Could not get direntries for directory %s\n", filepath.Join(fullpath, dir.Name())))
 	for _, entry := range dirEntries {
 		file, err := os.Open(filepath.Join(dir.Name(), entry.Name()))
 		check(err, fmt.Sprintf("Could not open file/directory in traverseDirectory:\n %s\n", filepath.Join(dir.Name(), entry.Name())))
 		switch entryType := entry.Type(); {
 		case entryType.IsRegular():
-			renameFile(file)
+			renameFile(file, dir.Name())
 		case entryType.IsDir():
-			traverseDirectory(file, filepath.Join(fullpath, dir.Name()))
+			traverseDirectory(file, dir.Name())
 		}
 	}
 	defer dir.Close()
 
 }
 
-func renameFile(file *os.File) {
+func renameFile(file *os.File, fullpath string) {
 	defer file.Close()
-	// fmt.Printf("Received file: %s\n", file.Name())
-	fstat, err := file.Stat()
-	check(err, fmt.Sprintf("could not get file stats for %s in renameFile\n", file.Name()))
-	// fmt.Printf("Received file: %s\n", fstat.Name())
-	if !isMusicFile(fstat) {
-		return
-	}
-	// fmt.Printf("Received file: %s\n", file.Name())
-	fmt.Printf("Received music file: %s\n", fstat.Name())
 	newName, err := getNewFilename(file)
 	if err != nil {
-		fmt.Println("Taglib could not open file")
+		// fmt.Println("Taglib could not open file")
 		return
 	}
-	fmt.Printf("New filename would be %s\n", newName)
-
-}
-
-func getFileExtension(fstat os.FileInfo) (string, error) {
-	fname := fstat.Name()
-	for i := len(fname) - 1; i >= 0; i-- {
-		if fname[i] == '.' {
-			return fname[i:], nil
-		}
-	}
-	return "", errors.New("File does not have a file extension")
-}
-
-func isMusicFile(fstat os.FileInfo) bool {
-	musicFileExtensions := []string{".mp3", ".m4a", ".mp4", ".flac", ".ogg", ".aac"}
-	extension, err := getFileExtension(fstat)
+	// fmt.Printf("New filename would be %s\n", newName)
+	// err = os.Rename(file.Name(), newName)
+	err = os.Rename(file.Name(), filepath.Join(fullpath, newName))
 	if err != nil {
-		return false
+		// fmt.Printf("Could not rename file %s\n", newName)
+		fmt.Printf("Could not rename file %s\n", filepath.Join(fullpath, newName))
+		return
 	}
-	if slices.Contains(musicFileExtensions, extension) {
-		return true
-	}
-	return false
-
 }
 
 func getNewFilename(file *os.File) (string, error) {
-	tgfile, err := taglib.Read(file.Name())
+	tags, err := tag.ReadFrom(file)
 	if err != nil {
-		// fmt.Printf("file %s cannot be opened by taglib\n", file.Name())
 		return "", err
+	}
+	disc, totalDiscs := tags.Disc()
+	track, _ := tags.Track()
+	title := tags.Title()
+	filetype := tags.FileType()
+	newfiletype := strings.ToLower(string(filetype))
+	var newname string
+	if totalDiscs == 0 || totalDiscs == 1 {
+		newname = fmt.Sprintf("%02d - %s.%s", track, title, newfiletype)
+	} else {
+		newname = fmt.Sprintf("%02d-%02d - %s.%s", disc, track, title, newfiletype)
 	}
 
-	fstat, err := file.Stat()
-	if err != nil {
-		return "", err
-	}
-	fileExt, err := getFileExtension(fstat)
-	if err != nil {
-		return "", err
-	}
-	trackNumber := tgfile.Track()
-	trackTitle := tgfile.Title()
-	return fmt.Sprintf("%d - %s%s", trackNumber, trackTitle, fileExt), nil
-
+	return newname, nil
 }
 
 func main() {
 	paths := getInput()
 	for _, p := range paths {
-		// fmt.Printf("You passed in directory: %s\n", p)
 		openInitialDirectory(p)
 	}
 }
