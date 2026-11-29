@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"github.com/dhowden/tag"
 	"log"
@@ -106,6 +107,16 @@ func renameFile(file *os.File, fullpath string) {
 	}
 }
 
+func getFileExtension(file *os.File) (string, error) {
+	fname := file.Name()
+	for i := len(fname) - 1; i >= 0; i-- {
+		if fname[i] == '.' {
+			return fname[i+1:], nil
+		}
+	}
+	return "", errors.New("File does not have a file extension")
+}
+
 func getNewFilename(file *os.File) (string, error) {
 	tags, err := tag.ReadFrom(file)
 	if err != nil {
@@ -117,7 +128,16 @@ func getNewFilename(file *os.File) (string, error) {
 	title := tags.Title()
 	title = strings.ReplaceAll(title, "/", "-")
 	filetype := tags.FileType()
-	newfiletype := strings.ToLower(string(filetype))
+	var newfiletype string
+	if filetype == "" {
+		newfiletype, err = getFileExtension(file)
+		if err != nil {
+			return "", err
+		}
+	} else {
+		newfiletype = strings.ToLower(string(filetype))
+
+	}
 
 	var newname string
 	if totalDiscs == 0 || totalDiscs == 1 {
