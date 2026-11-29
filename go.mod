@@ -1,8 +1,5 @@
-module saadius/tag_renamer
+module saadius/tagrenamer_go
 
 go 1.26.11
 
-require (
-	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8 // indirect
-	github.com/wtolson/go-taglib v0.0.0-20210406152913-79209c280058 // indirect
-)
+require github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8 // direct

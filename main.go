@@ -59,6 +59,7 @@ func openInitialDirectory(path string) {
 	dirstat, err := dir.Stat()
 	check(err, fmt.Sprintf("Could not get stats for file/directory in openInitialDirectory:\n %s\n", filepath.Join(path, dir.Name())))
 
+	// fmt.Printf("opened directory %s\n", path)
 	switch mode := dirstat.Mode(); {
 	case mode.IsRegular():
 		fmt.Printf("later\n")
@@ -72,6 +73,7 @@ func traverseDirectory(dir *os.File) {
 	dirEntries, err := dir.ReadDir(0)
 	check(err, fmt.Sprintf("Could not get direntries for directory %s\n", dir.Name()))
 
+	// fmt.Printf("opened directory %s\n", dir.Name())
 	for _, entry := range dirEntries {
 		file, err := os.Open(filepath.Join(dir.Name(), entry.Name()))
 		check(err, fmt.Sprintf("Could not open file/directory in traverseDirectory:\n %s\n", filepath.Join(dir.Name(), entry.Name())))
@@ -80,7 +82,7 @@ func traverseDirectory(dir *os.File) {
 		case entryType.IsRegular():
 			go renameFile(file, dir.Name())
 		case entryType.IsDir():
-			go traverseDirectory(file)
+			traverseDirectory(file)
 		}
 	}
 	defer dir.Close()
