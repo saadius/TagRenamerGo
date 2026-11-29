@@ -95,6 +95,9 @@ func renameFile(file *os.File, fullpath string) {
 		// fmt.Println("Taglib could not open file")
 		return
 	}
+	if newName == file.Name() {
+		return
+	}
 	err = os.Rename(file.Name(), filepath.Join(fullpath, newName))
 	if err != nil {
 		// fmt.Printf("Could not rename file %s\n", newName)
